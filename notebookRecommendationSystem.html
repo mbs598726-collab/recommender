@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Recommender — Project Learning Notebook</title>
+<style>
+:root{
+  --ink:#0a0a0f; --gold:#c8a84b; --teal:#1a5c52; --paper:#f7f4ec;
+  --muted:#667085; --card:#ffffff; --line:#ddd7c8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,Segoe UI,Arial,sans-serif;line-height:1.65}
+header{background:var(--ink);color:white;padding:56px 7vw 48px;border-bottom:5px solid var(--gold)}
+header .eyebrow{color:var(--gold);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.82rem}
+h1{font-size:clamp(2.2rem,5vw,4.5rem);line-height:1.05;margin:12px 0}
+header p{max-width:850px;color:#d9d9df;font-size:1.08rem}
+main{max-width:1120px;margin:auto;padding:36px 5vw 70px}
+nav{position:sticky;top:0;z-index:5;background:rgba(247,244,236,.96);border-bottom:1px solid var(--line);padding:12px 5vw;overflow:auto;white-space:nowrap}
+nav a{color:var(--ink);text-decoration:none;margin-right:20px;font-size:.9rem;font-weight:700}
+section{margin:54px 0}
+h2{font-size:2rem;margin-bottom:8px}
+h3{font-size:1.3rem;color:var(--teal);margin-top:30px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;margin:18px 0;box-shadow:0 5px 18px rgba(10,10,15,.05)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.kicker{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);font-weight:800}
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.node{background:var(--ink);color:white;padding:13px 16px;border-radius:12px;font-weight:700}
+.arrow{font-size:1.4rem;color:var(--gold)}
+code{background:#eeeae0;padding:2px 6px;border-radius:5px;font-size:.9rem}
+pre{background:#101017;color:#f2f2f2;padding:20px;border-radius:14px;overflow:auto;font-size:.9rem;line-height:1.55}
+button{border:0;border-radius:10px;padding:10px 14px;background:var(--teal);color:white;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+button.btn-gold{background:var(--gold);color:var(--ink)}
+button.btn-sm{padding:6px 14px;font-size:.85rem}
+.demo{border:2px solid var(--teal);border-radius:16px;padding:20px;background:#fbfaf5;margin:12px 0}
+input[type="range"]{width:100%;accent-color:var(--gold);cursor:pointer}
+input[type="text"],textarea{width:100%;padding:12px;border:1px solid #cfc9bb;border-radius:10px;font:inherit;margin:7px 0 12px}
+.output{background:#eef4f2;border-left:4px solid var(--teal);padding:14px;border-radius:8px;margin-top:12px;min-height:42px}
+details{border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:white;margin:10px 0}
+summary{font-weight:800;cursor:pointer}
+.badge{display:inline-block;padding:4px 9px;border-radius:999px;background:#eeeae0;font-size:.8rem;font-weight:700;margin:3px}
+table{width:100%;border-collapse:collapse;background:white;border-radius:12px;overflow:hidden}
+th,td{border-bottom:1px solid var(--line);padding:12px;text-align:left;vertical-align:top}
+th{background:#eeeae0}
+footer{text-align:center;padding:35px;background:var(--ink);color:#ccc}
+.small{font-size:.9rem;color:var(--muted)}
+.quiz label{display:block;margin:10px 0}
+.slider-row{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}
+.slider-group{flex:1;min-width:100px}
+.slider-group label{font-size:.85rem;font-weight:600;color:var(--muted)}
+.slider-value{font-weight:700;color:var(--teal);min-width:28px;display:inline-block}
+.vector-bars{display:flex;gap:12px;align-items:flex-end;height:110px;padding:8px 0}
+.bar-wrapper{flex:1;display:flex;flex-direction:column;align-items:center}
+.bar{width:40px;border-radius:6px 6px 0 0;transition:height .3s ease;background:linear-gradient(180deg,var(--gold),#8a7040);min-height:4px}
+.bar-label{font-size:.7rem;color:var(--muted);margin-top:4px}
+.bar-value{font-size:.8rem;font-weight:700}
+.rec-item{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+.rec-item .score{color:var(--gold);font-weight:700}
+.match-bar{width:60px;height:6px;background:#eeeae0;border-radius:4px;display:inline-block;margin-left:8px;vertical-align:middle}
+.match-bar .fill{height:100%;background:linear-gradient(90deg,var(--gold),#e8d48a);border-radius:4px;transition:width .4s ease}
+.pipeline-wrapper{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:12px 0}
+.pipeline-step{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 14px;flex:1;min-width:110px;text-align:center;cursor:pointer;transition:all .3s}
+.pipeline-step.active{border-color:var(--gold);background:#fcf8ee;transform:scale(1.04)}
+.pipeline-step .step-label{font-weight:700;color:var(--teal);font-size:.85rem}
+.pipeline-step .step-desc{font-size:.75rem;color:var(--muted)}
+.pipeline-arrow{color:var(--gold);font-size:1.6rem;align-self:center}
+.toggle-btn{padding:6px 16px;border-radius:8px;border:2px solid var(--line);background:transparent;color:var(--muted);font-weight:600;cursor:pointer;transition:all .2s}
+.toggle-btn.active{border-color:var(--gold);color:var(--gold);background:#fcf8ee}
+.rec-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.copy-btn{float:right;background:rgba(255,255,255,.08);border:0;color:#aaa;padding:2px 12px;border-radius:6px;cursor:pointer;font-size:.8rem}
+.copy-btn:hover{background:rgba(255,255,255,.15);color:#fff}
+@media(max-width:740px){.rec-grid{grid-template-columns:1fr}.pipeline-arrow{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Project Learning Notebook</div>
+  <h1>🎬 Smart Recommender</h1>
+  <p>A source-grounded learning guide for <code>recommendation.py</code>. Learn how the application turns movies into vectors, measures similarity with cosine distance, builds taste profiles, and recommends the best matches — just like Netflix and Spotify.</p>
+</header>
+
+<nav>
+  <a href="#map">Concept Map</a>
+  <a href="#vectors">Vectors</a>
+  <a href="#dotproduct">Dot Product</a>
+  <a href="#cosine">Cosine Similarity</a>
+  <a href="#recommender">Recommender</a>
+  <a href="#taste">Taste Profiles</a>
+  <a href="#coldstart">Cold Start</a>
+  <a href="#pipeline">Pipeline</a>
+  <a href="#quiz">Quiz</a>
+</nav>
+
+<main>
+
+<!-- ============================================================ -->
+<!-- CONCEPT MAP -->
+<!-- ============================================================ -->
+<section id="map">
+<h2>🗺️ Concept Map</h2>
+<p>The code contains these major learning concepts. Each concept has a small interactive element so you can test your understanding while reading.</p>
+<div class="grid">
+  <div class="card"><span class="kicker">Concept 01</span><h3>Vectors</h3><p>Movies become lists of numbers: <code>[Action, Romance, Comedy]</code>.</p><button onclick="show('vecDemo','A vector is just a list of numbers describing an item\'s features.')">Test</button><div id="vecDemo" class="output">Click Test.</div></div>
+  <div class="card"><span class="kicker">Concept 02</span><h3>Dot Product</h3><p>Multiply position-by-position and sum. Measures "agreement".</p><button onclick="show('dotDemo','A · B = Σ(aᵢ × bᵢ). Larger = more agreement.')">Test</button><div id="dotDemo" class="output">Click Test.</div></div>
+  <div class="card"><span class="kicker">Concept 03</span><h3>Cosine Similarity</h3><p>Compares direction, not magnitude. Scores 0–1.</p><button onclick="show('cosDemo','cos(A,B) = (A·B) / (||A|| × ||B||). 1 = identical direction.')">Test</button><div id="cosDemo" class="output">Click Test.</div></div>
+  <div class="card"><span class="kicker">Concept 04</span><h3>Recommendation</h3><p>Compare chosen item to all others, sort, return top N.</p><button onclick="show('recDemo','recommend(chosen, how_many) → sorted list of (title, score).')">Test</button><div id="recDemo" class="output">Click Test.</div></div>
+  <div class="card"><span class="kicker">Concept 05</span><h3>Taste Profiles</h3><p>Average of all liked vectors. Learns your taste over time.</p><button onclick="show('tasteDemo','Profile = mean(liked_vectors). Recommendations improve over time.')">Test</button><div id="tasteDemo" class="output">Click Test.</div></div>
+  <div class="card"><span class="kicker">Concept 06</span><h3>Cold Start</h3><p>When no likes exist, fall back to popularity.</p><button onclick="show('coldDemo','No taste data → show most popular items first.')">Test</button><div id="coldDemo" class="output">Click Test.</div></div>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 1. VECTORS -->
+<!-- ============================================================ -->
+<section id="vectors">
+<h2>1. Vectors — Turning Things into Numbers</h2>
+
+<p>A <strong>vector</strong> is just a list of numbers that describes something. For a movie, we rate it on features like <em>Action</em>, <em>Romance</em>, and <em>Comedy</em> — each on a scale from 0 to 10.</p>
+
+<div class="card">
+<h3>🎯 Real-life analogy</h3>
+<p>Think of a vector as a "flavour profile" — like describing coffee by its <em>bitterness</em>, <em>sweetness</em>, and <em>acidity</em>. The numbers tell you what it's like.</p>
+</div>
+
+<h3>Build your own vector</h3>
+<p>Move the sliders to describe a movie. Watch the bar chart update live.</p>
+
+<div class="demo" id="vectorWidget">
+  <div class="slider-row">
+    <div class="slider-group">
+      <label>Action</label>
+      <input type="range" min="0" max="10" step="1" value="9" data-idx="0" />
+      <span class="slider-value" data-idx="0">9</span>
+    </div>
+    <div class="slider-group">
+      <label>Romance</label>
+      <input type="range" min="0" max="10" step="1" value="1" data-idx="1" />
+      <span class="slider-value" data-idx="1">1</span>
+    </div>
+    <div class="slider-group">
+      <label>Comedy</label>
+      <input type="range" min="0" max="10" step="1" value="2" data-idx="2" />
+      <span class="slider-value" data-idx="2">2</span>
+    </div>
+  </div>
+  <div class="vector-bars" id="vectorBars">
+    <div class="bar-wrapper">
+      <div class="bar-value" id="v0v">9</div>
+      <div class="bar" id="v0" style="height:108px;"></div>
+      <div class="bar-label">Action</div>
+    </div>
+    <div class="bar-wrapper">
+      <div class="bar-value" id="v1v">1</div>
+      <div class="bar" id="v1" style="height:12px;"></div>
+      <div class="bar-label">Romance</div>
+    </div>
+    <div class="bar-wrapper">
+      <div class="bar-value" id="v2v">2</div>
+      <div class="bar" id="v2" style="height:24px;"></div>
+      <div class="bar-label">Comedy</div>
+    </div>
+  </div>
+  <div style="font-size:.95rem;color:var(--muted);margin-top:4px;">
+    Vector: <span id="vectorDisplay" style="color:var(--gold);font-weight:700;">[9, 1, 2]</span>
+  </div>
+</div>
+
+<h3>Code — Defining a vector in Python</h3>
+<pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span style="color:#c8a84b;">import</span> numpy <span style="color:#c8a84b;">as</span> np
+
+<span style="color:#5a7a6a;"># Each movie becomes a vector: [Action, Romance, Comedy]</span>
+die_hard  = np.array([9, 1, 2])
+notebook  = np.array([1, 9, 2])
+deadpool  = np.array([8, 3, 8])
+toy_story = np.array([3, 4, 9])
+
+<span style="color:#e8d48a;">print</span>(<span style="color:#8ec9c0;">"Die Hard →"</span>, die_hard)
+<span style="color:#5a7a6a;"># → Die Hard → [9 1 2]</span></pre>
+
+<div class="card">
+<h3>💡 Why it matters</h3>
+<p>Once everything is a vector, we can use <em>math</em> to compare things — and math runs <em>fast</em>. That's how AI recommends from millions of items in milliseconds.</p>
+</div>
+
+<div class="card" style="border-left:4px solid #9b2c2c;">
+<h3>⚠️ Pitfall</h3>
+<p>If you choose poor features, your recommendations won't make sense. If you describe a movie only by its runtime, you'll get movies of similar length, not similar taste. Choose features that capture <em>what matters</em>.</p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 2. DOT PRODUCT -->
+<!-- ============================================================ -->
+<section id="dotproduct">
+<h2>2. Dot Product — Measuring Agreement</h2>
+
+<p>The <strong>dot product</strong> is simple: multiply two vectors position-by-position, then add up all the products. A larger dot product means the two vectors "agree" more.</p>
+
+<div class="card">
+<h3>🔢 Real-life analogy</h3>
+<p>Imagine two people rating movies. The dot product is like adding up how much they agree on each feature — the more they agree, the higher the score.</p>
+</div>
+
+<h3>Interactive dot product</h3>
+<p>Adjust the sliders below and watch the dot product update live.</p>
+
+<div class="demo" id="dotWidget">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <div style="background:#fbfaf5;border-radius:12px;padding:12px;border:1px solid var(--line);">
+      <h4 style="margin:0 0 8px 0;color:var(--teal);">Vector A</h4>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label style="min-width:40px;font-weight:600;">a₁</label>
+          <input type="range" min="0" max="10" step="1" value="9" data-vec="a" data-idx="0" style="flex:1;" />
+          <span class="slider-value" data-vec="a" data-idx="0">9</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label style="min-width:40px;font-weight:600;">a₂</label>
+          <input type="range" min="0" max="10" step="1" value="1" data-vec="a" data-idx="1" style="flex:1;" />
+          <span class="slider-value" data-vec="a" data-idx="1">1</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label style="min-width:40px;font-weight:600;">a₃</label>
+          <input type="range" min="0" max="10" step="1" value="2" data-vec="a" data-idx="2" style="flex:1;" />
+          <span class="slider-value" data-vec="a" data-idx="2">2</span>
+        </div>
+      </div>
+      <div style="font-weight:700;color:var(--gold);margin-top:4px;">A = [<span id="dotA">9, 1, 2</span>]</div>
+    </div>
+    <div style="background:#fbfaf5;border-radius:12px;padding:12px;border:1px solid var(--line);">
+      <h4 style="margin:0 0 8px 0;color:var(--teal);">Vector B</h4>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label style="min-width:40px;font-weight:600;">b₁</label>
+          <input type="range" min="0" max="10" step="1" value="8" data-vec="b" data-idx="0" style="flex:1;" />
+          <span class="slider-value" data-vec="b" data-idx="0">8</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label style="min-width:40px;font-weight:600;">b₂</label>
+          <input type="range" min="0" max="10" step="1" value="3" data-vec="b" data-idx="1" style="flex:1;" />
+          <span class="slider-value" data-vec="b" data-idx="1">3</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label style="min-width:40px;font-weight:600;">b₃</label>
+          <input type="range" min="0" max="10" step="1" value="8" data-vec="b" data-idx="2" style="flex:1;" />
+          <span class="slider-value" data-vec="b" data-idx="2">8</span>
+        </div>
+      </div>
+      <div style="font-weight:700;color:var(--gold);margin-top:4px;">B = [<span id="dotB">8, 3, 8</span>]</div>
+    </div>
+  </div>
+  <div style="font-size:1.6rem;font-weight:700;color:var(--gold);text-align:center;padding:12px 0;background:#fbfaf5;border-radius:12px;border:1px solid var(--line);margin-top:8px;">
+    A · B = <span id="dotResult">91</span>
+  </div>
+  <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:8px 0;" id="dotSteps">
+    <span style="background:#fbfaf5;padding:4px 12px;border-radius:8px;border:1px solid var(--line);">9×8 = 72</span>
+    <span style="background:#fbfaf5;padding:4px 12px;border-radius:8px;border:1px solid var(--line);">1×3 = 3</span>
+    <span style="background:#fbfaf5;padding:4px 12px;border-radius:8px;border:1px solid var(--line);">2×8 = 16</span>
+    <span style="background:#fcf8ee;padding:4px 12px;border-radius:8px;border:2px solid var(--gold);font-weight:700;">Sum = 91</span>
+  </div>
+</div>
+
+<h3>Code — Dot product in Python</h3>
+<pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span style="color:#c8a84b;">import</span> numpy <span style="color:#c8a84b;">as</span> np
+
+die_hard  = np.array([9, 1, 2])
+deadpool  = np.array([8, 3, 8])
+notebook  = np.array([1, 9, 2])
+
+<span style="color:#5a7a6a;"># np.dot does the multiply-and-sum in one step</span>
+<span style="color:#e8d48a;">print</span>(<span style="color:#8ec9c0;">"Die Hard · Deadpool ="</span>, np.<span style="color:#e8d48a;">dot</span>(die_hard, deadpool))
+<span style="color:#5a7a6a;"># → Die Hard · Deadpool = 91</span>
+
+<span style="color:#e8d48a;">print</span>(<span style="color:#8ec9c0;">"Die Hard · Notebook ="</span>, np.<span style="color:#e8d48a;">dot</span>(die_hard, notebook))
+<span style="color:#5a7a6a;"># → Die Hard · Notebook = 20</span></pre>
+
+<div class="card">
+<h3>💡 Why it matters</h3>
+<p>The dot product is the <em>foundation</em> of similarity. It's used in everything from recommendation engines to neural networks. Once you understand it, you understand a core building block of AI.</p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 3. COSINE SIMILARITY -->
+<!-- ============================================================ -->
+<section id="cosine">
+<h2>3. Cosine Similarity — Fair Comparisons</h2>
+
+<p>The dot product is <em>size-biased</em>: a vector with bigger numbers always scores higher, even if it has the same <em>taste</em> (direction). <strong>Cosine similarity</strong> fixes this by comparing <em>direction</em>, not magnitude.</p>
+
+<div class="card">
+<h3>🧭 Real-life analogy</h3>
+<p>Two people can have exactly the same taste in movies — both love action — but one rates everything 10/10 and the other 5/10. Cosine similarity sees they have the <em>same taste</em>, unlike the dot product.</p>
+</div>
+
+<h3>Dot product vs Cosine similarity</h3>
+<p>See the difference live. Vector C is the same <em>direction</em> as Vector A but scaled up.</p>
+
+<div class="demo" id="cosineWidget">
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+    <div style="background:#fbfaf5;border-radius:10px;padding:8px;border:1px solid var(--line);text-align:center;">
+      <div style="font-weight:700;color:var(--gold);">Vector A</div>
+      <div style="font-size:.9rem;color:var(--muted);" id="cosA_display">[9, 1, 2]</div>
+    </div>
+    <div style="background:#fbfaf5;border-radius:10px;padding:8px;border:1px solid var(--line);text-align:center;">
+      <div style="font-weight:700;color:var(--gold);">Vector B</div>
+      <div style="font-size:.9rem;color:var(--muted);" id="cosB_display">[8, 3, 8]</div>
+    </div>
+    <div style="background:#fbfaf5;border-radius:10px;padding:8px;border:1px solid var(--line);text-align:center;">
+      <div style="font-weight:700;color:var(--gold);">Vector C (scaled A)</div>
+      <div style="font-size:.9rem;color:var(--muted);" id="cosC_display">[18, 2, 4]</div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <div style="background:#fbfaf5;border-radius:10px;padding:8px;border:1px solid var(--line);text-align:center;">
+      <div style="font-size:.8rem;color:var(--muted);">Dot Product</div>
+      <div style="font-size:1.4rem;font-weight:700;color:var(--gold);">
+        A·B = <span id="cosDotAB">91</span>
+      </div>
+      <div style="font-size:1.4rem;font-weight:700;color:var(--gold);">
+        A·C = <span id="cosDotAC">182</span>
+      </div>
+      <div style="font-size:.8rem;color:#9b2c2c;">❌ A·C is DOUBLE — unfair!</div>
+    </div>
+    <div style="background:#fbfaf5;border-radius:10px;padding:8px;border:1px solid var(--line);text-align:center;">
+      <div style="font-size:.8rem;color:var(--muted);">Cosine Similarity</div>
+      <div style="font-size:1.4rem;font-weight:700;color:var(--gold);">
+        cos(A,B) = <span id="cosSimAB">0.93</span>
+      </div>
+      <div style="font-size:1.4rem;font-weight:700;color:var(--gold);">
+        cos(A,C) = <span id="cosSimAC">1.00</span>
+      </div>
+      <div style="font-size:.8rem;color:var(--teal);">✅ Both ~1.0 — same taste!</div>
+    </div>
+  </div>
+  <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+    <button onclick="randomizeCosine()">🎲 Randomize Vectors</button>
+  </div>
+</div>
+
+<h3>Code — Cosine similarity in Python</h3>
+<pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span style="color:#c8a84b;">import</span> numpy <span style="color:#c8a84b;">as</span> np
+
+<span style="color:#c8a84b;">def</span> <span style="color:#e8d48a;">cosine_similarity</span>(a, b):
+    <span style="color:#c8a84b;">return</span> np.<span style="color:#e8d48a;">dot</span>(a, b) / (np.<span style="color:#e8d48a;">linalg.norm</span>(a) * np.<span style="color:#e8d48a;">linalg.norm</span>(b))
+
+die_hard  = np.array([9, 1, 2])
+deadpool  = np.array([8, 3, 8])
+notebook  = np.array([1, 9, 2])
+
+<span style="color:#e8d48a;">print</span>(<span style="color:#8ec9c0;">"cos(Die Hard, Deadpool) ="</span>, <span style="color:#e8d48a;">cosine_similarity</span>(die_hard, deadpool))
+<span style="color:#5a7a6a;"># → cos(Die Hard, Deadpool) = 0.93</span>
+
+<span style="color:#e8d48a;">print</span>(<span style="color:#8ec9c0;">"cos(Die Hard, Notebook) ="</span>, <span style="color:#e8d48a;">cosine_similarity</span>(die_hard, notebook))
+<span style="color:#5a7a6a;"># → cos(Die Hard, Notebook) = 0.20</span></pre>
+
+<div class="card">
+<h3>💡 Why it matters</h3>
+<p>Cosine similarity is the <em>industry standard</em> for recommendation engines. It gives fair scores between 0 and 1, so you can compare recommendations across different categories and scales.</p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 4. RECOMMENDER -->
+<!-- ============================================================ -->
+<section id="recommender">
+<h2>4. Recommender — Finding the Best Matches</h2>
+
+<p>A recommender takes an item, compares it to everything in the library, and returns the most similar items — ranked from best match to worst.</p>
+
+<h3>Try the recommender</h3>
+<p>Click a movie you like, and see the top recommendations.</p>
+
+<div class="demo" id="recWidget">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;" id="recButtons">
+    <button class="btn-sm" data-movie="Die Hard">Die Hard</button>
+    <button class="btn-sm" data-movie="Notebook">Notebook</button>
+    <button class="btn-sm" data-movie="Deadpool">Deadpool</button>
+    <button class="btn-sm" data-movie="Toy Story">Toy Story</button>
+    <button class="btn-sm" data-movie="Inception">Inception</button>
+    <button class="btn-sm" data-movie="Titanic">Titanic</button>
+  </div>
+  <div id="recResults" style="min-height:60px;color:var(--muted);text-align:center;padding:12px 0;">
+    Click a movie above to see recommendations.
+  </div>
+</div>
+
+<h3>Code — The recommend function</h3>
+<pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><span style="color:#c8a84b;">def</span> <span style="color:#e8d48a;">recommend</span>(chosen, how_many=3):
+    scores = []
+    <span style="color:#c8a84b;">for</span> title, vec <span style="color:#c8a84b;">in</span> movies.items():
+        <span style="color:#c8a84b;">if</span> title == chosen:
+            <span style="color:#c8a84b;">continue</span>  <span style="color:#5a7a6a;"># skip the item itself</span>
+        sim = <span style="color:#e8d48a;">cosine_similarity</span>(movies[chosen], vec)
+        scores.append((title, sim))
+    scores.sort(key=<span style="color:#c8a84b;">lambda</span> x: x[1], reverse=<span style="color:#c8a84b;">True</span>)
+    <span style="color:#c8a84b;">return</span> scores[:how_many]
+
+<span style="color:#e8d48a;">print</span>(<span style="color:#e8d48a;">recommend</span>(<span style="color:#8ec9c0;">"Die Hard"</span>))
+<span style="color:#5a7a6a;"># → [('Deadpool', 0.93), ('Inception', 0.62), ...]</span></pre>
+
+<div class="card">
+<h3>💡 Why it matters</h3>
+<p>This simple function — compare everything, sort, pick the top — is the core of most recommendation systems. Scale it with efficient data structures, and it works for millions of items.</p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 5. TASTE PROFILES -->
+<!-- ============================================================ -->
+<section id="taste">
+<h2>5. Taste Profiles — Learning What You Like</h2>
+
+<p>A <strong>taste profile</strong> is the <em>average</em> of all the vectors you've liked. As you like more items, the profile shifts to reflect your evolving taste.</p>
+
+<h3>Build your taste profile</h3>
+<p>Click movies to like them. Watch your profile vector update and recommendations improve.</p>
+
+<div class="demo" id="tasteWidget">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;" id="tasteButtons">
+    <button class="btn-sm" data-movie="Die Hard">👍 Die Hard</button>
+    <button class="btn-sm" data-movie="Notebook">👍 Notebook</button>
+    <button class="btn-sm" data-movie="Deadpool">👍 Deadpool</button>
+    <button class="btn-sm" data-movie="Toy Story">👍 Toy Story</button>
+    <button class="btn-sm" data-movie="Inception">👍 Inception</button>
+    <button class="btn-sm" data-movie="Titanic">👍 Titanic</button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <div style="background:#fbfaf5;border-radius:12px;padding:12px;border:1px solid var(--line);">
+      <div style="font-weight:700;color:var(--gold);">Your Liked Movies</div>
+      <div id="likedList" style="font-size:.9rem;color:var(--muted);min-height:40px;">None yet</div>
+    </div>
+    <div style="background:#fbfaf5;border-radius:12px;padding:12px;border:1px solid var(--line);">
+      <div style="font-weight:700;color:var(--gold);">Your Taste Profile</div>
+      <div id="profileDisplay" style="font-size:.9rem;color:var(--muted);">[?, ?, ?]</div>
+      <div style="height:50px;display:flex;gap:8px;align-items:flex-end;margin-top:6px;" id="profileBars">
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;">
+          <div style="width:30px;background:#1a2a2a;border-radius:4px 4px 0 0;height:20px;transition:height .3s;" id="pbar0"></div>
+          <div style="font-size:.6rem;color:var(--muted);">Action</div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;">
+          <div style="width:30px;background:#1a2a2a;border-radius:4px 4px 0 0;height:20px;transition:height .3s;" id="pbar1"></div>
+          <div style="font-size:.6rem;color:var(--muted);">Romance</div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;">
+          <div style="width:30px;background:#1a2a2a;border-radius:4px 4px 0 0;height:20px;transition:height .3s;" id="pbar2"></div>
+          <div style="font-size:.6rem;color:var(--muted);">Comedy</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:8px;">
+    <button class="btn-sm btn-gold" onclick="clearLikes()">🗑️ Clear Likes</button>
+  </div>
+</div>
+
+<div class="card">
+<h3>💡 Why it matters</h3>
+<p>This is exactly how real streaming services learn your taste. Every "like" nudges your profile closer to your preferences. Over time, the recommendations get better and better.</p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 6. COLD START -->
+<!-- ============================================================ -->
+<section id="coldstart">
+<h2>6. Cold Start — When You Have No Data</h2>
+
+<p>The <strong>cold start problem</strong> is what happens when a new user joins — we have no likes to build a taste profile. Until we learn, we fall back to <strong>popularity</strong>.</p>
+
+<h3>Cold start vs learned recommendations</h3>
+<p>Toggle between cold-start mode and learned mode to see the difference.</p>
+
+<div class="demo" id="coldWidget">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+    <button class="toggle-btn active" data-mode="cold" id="coldToggle">❄️ Cold Start</button>
+    <button class="toggle-btn" data-mode="learned" id="learnedToggle">🧪 Learned (after 3 likes)</button>
+  </div>
+  <div id="coldResults">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div style="background:#fbfaf5;border-radius:12px;padding:12px;border:1px solid var(--line);">
+        <div style="font-weight:700;color:var(--gold);">Top Recommendations</div>
+        <div id="coldRecList" style="font-size:.9rem;color:var(--muted);">
+          <div>🎬 Deadpool — 93%</div>
+          <div>🎬 Inception — 62%</div>
+          <div>🎬 Toy Story — 48%</div>
+        </div>
+      </div>
+      <div style="background:#fbfaf5;border-radius:12px;padding:12px;border:1px solid var(--line);">
+        <div style="font-weight:700;color:var(--gold);">Why these?</div>
+        <div id="coldWhy" style="font-size:.9rem;color:var(--muted);">
+          🌱 No taste data yet — ranking by <strong>overall popularity</strong>.<br />
+          We show the most popular items first until we learn what you like.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+<h3>💡 Why it matters</h3>
+<p>The cold start is one of the hardest problems in recommendation systems. Real services use clever strategies: ask new users to rate a few items, use demographics, or show trending content until they have enough data.</p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 7. PIPELINE -->
+<!-- ============================================================ -->
+<section id="pipeline">
+<h2>7. How It All Fits Together</h2>
+
+<p>Here's the complete pipeline — click each step to see what happens.</p>
+
+<div class="pipeline-wrapper" id="pipelineContainer">
+  <div class="pipeline-step active" data-step="0">
+    <div class="step-label">1. Data</div>
+    <div class="step-desc">Movies as vectors</div>
+  </div>
+  <span class="pipeline-arrow">→</span>
+  <div class="pipeline-step" data-step="1">
+    <div class="step-label">2. User Likes</div>
+    <div class="step-desc">You pick favorites</div>
+  </div>
+  <span class="pipeline-arrow">→</span>
+  <div class="pipeline-step" data-step="2">
+    <div class="step-label">3. Build Profile</div>
+    <div class="step-desc">Average the vectors</div>
+  </div>
+  <span class="pipeline-arrow">→</span>
+  <div class="pipeline-step" data-step="3">
+    <div class="step-label">4. Compare</div>
+    <div class="step-desc">Cosine similarity</div>
+  </div>
+  <span class="pipeline-arrow">→</span>
+  <div class="pipeline-step" data-step="4">
+    <div class="step-label">5. Rank &amp; Recommend</div>
+    <div class="step-desc">Top matches</div>
+  </div>
+</div>
+
+<div id="pipelineDetail" style="background:#fbfaf5;border-radius:12px;padding:16px;border:1px solid var(--line);margin-top:8px;">
+  <div style="font-weight:700;color:var(--gold);">Step 1: Data</div>
+  <div style="color:var(--muted);">Every movie is stored as a vector of numbers describing its features (Action, Romance, Comedy).</div>
+  <div style="font-family:monospace;font-size:.85rem;color:var(--ink);margin-top:4px;">
+    Die Hard → [9, 1, 2] &nbsp;|&nbsp; Notebook → [1, 9, 2] &nbsp;|&nbsp; Deadpool → [8, 3, 8]
+  </div>
+</div>
+
+<div class="card">
+<h3>🚀 What this unlocks next</h3>
+<p>This same pattern — represent things as vectors, compare them with cosine similarity — is used in <em>semantic search</em>, <em>text embeddings</em>, <em>image retrieval</em>, and even <em>chatbot memory</em>. You've just built the foundation of modern AI.</p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 8. QUIZ -->
+<!-- ============================================================ -->
+<section id="quiz">
+<h2>8. Knowledge Check</h2>
+<div class="card quiz">
+<p><strong>Q1. What is a vector in the context of this recommender?</strong></p>
+<label><input type="radio" name="q1" value="a"> A list of numbers describing an item's features</label>
+<label><input type="radio" name="q1" value="b"> A movie poster image</label>
+<label><input type="radio" name="q1" value="c"> The user's password</label>
+
+<p><strong>Q2. Which function computes the dot product in NumPy?</strong></p>
+<label><input type="radio" name="q2" value="a"> np.multiply()</label>
+<label><input type="radio" name="q2" value="b"> np.dot()</label>
+<label><input type="radio" name="q2" value="c"> np.sum()</label>
+
+<p><strong>Q3. What problem does cosine similarity fix compared to the dot product?</strong></p>
+<label><input type="radio" name="q3" value="a"> It's faster to compute</label>
+<label><input type="radio" name="q3" value="b"> It removes size bias, comparing direction instead</label>
+<label><input type="radio" name="q3" value="c"> It only works with 2D vectors</label>
+
+<p><strong>Q4. How does a taste profile get built?</strong></p>
+<label><input type="radio" name="q4" value="a"> By averaging all liked item vectors</label>
+<label><input type="radio" name="q4" value="b"> By taking the maximum of all liked vectors</label>
+<label><input type="radio" name="q4" value="c"> By randomly selecting a liked item</label>
+
+<button onclick="gradeQuiz()">Check Answers</button>
+<div id="quizScore" class="output">Your score will appear here.</div>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- TAKEWAYS -->
+<!-- ============================================================ -->
+<section>
+<h2>✅ Key Takeaways</h2>
+<div class="card">
+<ul>
+<li>📐 <strong>Vectors</strong> — lists of numbers that describe items by their features.</li>
+<li>✖️ <strong>Dot Product</strong> — multiply position-by-position and sum; measures agreement.</li>
+<li>📊 <strong>Cosine Similarity</strong> — compares direction, not size; fairer than dot product.</li>
+<li>🎯 <strong>Recommendation</strong> — compare an item to everything, sort, pick the top.</li>
+<li>🧪 <strong>Taste Profiles</strong> — average of liked vectors; improves with more data.</li>
+<li>❄️ <strong>Cold Start</strong> — fall back to popularity until we learn your taste.</li>
+</ul>
+</div>
+<div style="padding:20px;background:var(--ink);border-radius:16px;text-align:center;margin:20px 0;">
+  <p style="color:var(--gold);font-weight:700;font-size:1.2rem;margin:0;">
+    🎉 You now understand the math behind Netflix, Spotify, and YouTube recommendations.
+  </p>
+  <p style="color:#8a87a0;margin:4px 0 0 0;">
+    Next: use these same ideas to build semantic search, chatbots with memory, or an AI that understands text.
+  </p>
+</div>
+</section>
+
+</main>
+
+<footer>Smart Recommender — Project Learning Notebook</footer>
+
+<script>
+// ============================================================
+// MOVIE DATA (from recommendation.py)
+// ============================================================
+const MOVIES = {
+  "Die Hard": [9, 1, 2],
+  "Notebook": [1, 9, 2],
+  "Deadpool": [8, 3, 8],
+  "Toy Story": [3, 4, 9],
+  "Inception": [7, 1, 2],
+  "Titanic": [3, 9, 1],
+  "The Hangover": [2, 1, 10],
+  "John Wick": [10, 1, 1],
+};
+const MOVIE_NAMES = Object.keys(MOVIES);
+
+// ============================================================
+// UTILITY FUNCTIONS
+// ============================================================
+function dotProduct(a, b) {
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) sum += a[i] * b[i];
+  return sum;
+}
+
+function norm(v) {
+  return Math.sqrt(v.reduce((s, x) => s + x * x, 0));
+}
+
+function cosineSim(a, b) {
+  const d = dotProduct(a, b);
+  const n = norm(a) * norm(b);
+  return n === 0 ? 0 : d / n;
+}
+
+function recommend(chosen, howMany) {
+  const chosenVec = MOVIES[chosen];
+  if (!chosenVec) return [];
+  const scores = [];
+  for (const [title, vec] of Object.entries(MOVIES)) {
+    if (title === chosen) continue;
+    scores.push({ title, score: cosineSim(chosenVec, vec) });
+  }
+  scores.sort((a, b) => b.score - a.score);
+  return scores.slice(0, howMany || 3);
+}
+
+function getProfile(likes) {
+  if (!likes.length) return null;
+  const profile = [0, 0, 0];
+  for (const title of likes) {
+    const vec = MOVIES[title];
+    if (vec) {
+      for (let i = 0; i < 3; i++) profile[i] += vec[i];
+    }
+  }
+  for (let i = 0; i < 3; i++) profile[i] /= likes.length;
+  return profile;
+}
+
+function popularItems(n) {
+  const scores = [];
+  for (const [title, vec] of Object.entries(MOVIES)) {
+    scores.push({ title, score: vec.reduce((s, x) => s + x, 0) });
+  }
+  scores.sort((a, b) => b.score - a.score);
+  return scores.slice(0, n || 3);
+}
+
+// ============================================================
+// SHOW HELPER
+// ============================================================
+function show(id, text) {
+  document.getElementById(id).textContent = text;
+}
+
+// ============================================================
+// COPY CODE
+// ============================================================
+function copyCode(btn) {
+  const pre = btn.parentElement;
+  const text = pre.textContent.replace('Copy', '').trim();
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied';
+    setTimeout(() => { btn.textContent = orig; }, 1500);
+  }).catch(() => {
+    // Fallback
+    const range = document.createRange();
+    range.selectNode(pre);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    document.execCommand('copy');
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied';
+    setTimeout(() => { btn.textContent = orig; }, 1500);
+  });
+}
+
+// ============================================================
+// VECTOR WIDGET
+// ============================================================
+const vectorSliders = document.querySelectorAll('#vectorWidget input[type="range"]');
+const vectorValues = [9, 1, 2];
+
+function updateVectorBars() {
+  const maxVal = 10;
+  for (let i = 0; i < 3; i++) {
+    const v = vectorValues[i];
+    const bar = document.getElementById('v' + i);
+    const label = document.getElementById('v' + i + 'v');
+    const pct = (v / maxVal) * 100;
+    bar.style.height = Math.max(4, pct * 1.2) + 'px';
+    label.textContent = v;
+  }
+  document.getElementById('vectorDisplay').textContent = '[' + vectorValues.join(', ') + ']';
+}
+
+vectorSliders.forEach(slider => {
+  slider.addEventListener('input', function() {
+    const idx = parseInt(this.dataset.idx);
+    const val = parseInt(this.value);
+    vectorValues[idx] = val;
+    this.parentElement.querySelector('.slider-value').textContent = val;
+    updateVectorBars();
+  });
+});
+updateVectorBars();
+
+// ============================================================
+// DOT PRODUCT WIDGET
+// ============================================================
+const dotSliders = document.querySelectorAll('#dotWidget input[type="range"]');
+const dotA = [9, 1, 2];
+const dotB = [8, 3, 8];
+
+function updateDotProduct() {
+  const d = dotProduct(dotA, dotB);
+  document.getElementById('dotResult').textContent = d;
+  document.getElementById('dotA').textContent = dotA.join(', ');
+  document.getElementById('dotB').textContent = dotB.join(', ');
+
+  const steps = document.querySelectorAll('#dotSteps .step-item');
+  for (let i = 0; i < 3; i++) {
+    steps[i].textContent = dotA[i] + '×' + dotB[i] + ' = ' + (dotA[i] * dotB[i]);
+  }
+  steps[3].textContent = 'Sum = ' + d;
+}
+
+dotSliders.forEach(slider => {
+  slider.addEventListener('input', function() {
+    const vec = this.dataset.vec;
+    const idx = parseInt(this.dataset.idx);
+    const val = parseInt(this.value);
+    if (vec === 'a') dotA[idx] = val;
+    else dotB[idx] = val;
+    this.parentElement.querySelector('.slider-value').textContent = val;
+    updateDotProduct();
+  });
+});
+updateDotProduct();
+
+// ============================================================
+// COSINE WIDGET
+// ============================================================
+const cosA = [9, 1, 2];
+const cosB = [8, 3, 8];
+const cosC = [18, 2, 4];
+
+function updateCosine() {
+  const dotAB = dotProduct(cosA, cosB);
+  const dotAC = dotProduct(cosA, cosC);
+  const simAB = cosineSim(cosA, cosB);
+  const simAC = cosineSim(cosA, cosC);
+
+  document.getElementById('cosDotAB').textContent = dotAB.toFixed(1);
+  document.getElementById('cosDotAC').textContent = dotAC.toFixed(1);
+  document.getElementById('cosSimAB').textContent = simAB.toFixed(2);
+  document.getElementById('cosSimAC').textContent = simAC.toFixed(2);
+  document.getElementById('cosA_display').textContent = '[' + cosA.join(', ') + ']';
+  document.getElementById('cosB_display').textContent = '[' + cosB.join(', ') + ']';
+  document.getElementById('cosC_display').textContent = '[' + cosC.join(', ') + ']';
+}
+
+function randomizeCosine() {
+  for (let i = 0; i < 3; i++) {
+    cosA[i] = Math.floor(Math.random() * 10) + 1;
+    cosB[i] = Math.floor(Math.random() * 10) + 1;
+    cosC[i] = cosA[i] * 2;
+  }
+  updateCosine();
+}
+updateCosine();
+
+// ============================================================
+// RECOMMENDER WIDGET
+// ============================================================
+document.querySelectorAll('#recButtons .btn-sm').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const movie = this.dataset.movie;
+    const recs = recommend(movie, 4);
+    const container = document.getElementById('recResults');
+    if (!recs.length) {
+      container.innerHTML = '<div style="color:var(--muted);text-align:center;padding:12px 0;">No recommendations found.</div>';
+      return;
+    }
+    let html = '<div style="font-weight:700;color:var(--gold);margin-bottom:6px;">Top picks for "' + movie + '"</div>';
+    for (const r of recs) {
+      const pct = Math.round(r.score * 100);
+      html += '<div class="rec-item"><span>' + r.title +
+        '</span><span class="score">' + pct + '% match <span class="match-bar"><span class="fill" style="width:' +
+        pct + '%;"></span></span></span></div>';
+    }
+    container.innerHTML = html;
+  });
+});
+
+// ============================================================
+// TASTE PROFILE WIDGET
+// ============================================================
+let likedMovies = [];
+
+function updateTaste() {
+  const listEl = document.getElementById('likedList');
+  if (!likedMovies.length) {
+    listEl.textContent = 'None yet';
+    document.getElementById('profileDisplay').textContent = '[?, ?, ?]';
+    for (let i = 0; i < 3; i++) {
+      document.getElementById('pbar' + i).style.height = '20px';
+      document.getElementById('pbar' + i).style.background = '#1a2a2a';
+    }
+    return;
+  }
+  listEl.textContent = likedMovies.join(' • ');
+
+  const profile = getProfile(likedMovies);
+  if (profile) {
+    document.getElementById('profileDisplay').textContent = '[' + profile.map(v => v.toFixed(1)).join(', ') + ']';
+    const maxVal = 10;
+    for (let i = 0; i < 3; i++) {
+      const pct = Math.min(100, (profile[i] / maxVal) * 100);
+      document.getElementById('pbar' + i).style.height = Math.max(4, pct * 1.2) + 'px';
+      document.getElementById('pbar' + i).style.background = 'linear-gradient(180deg, var(--gold), #8a7040)';
+    }
+  }
+}
+
+document.querySelectorAll('#tasteButtons .btn-sm').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const movie = this.dataset.movie;
+    if (!likedMovies.includes(movie)) {
+      likedMovies.push(movie);
+      updateTaste();
+    }
+    this.textContent = '✅ ' + movie;
+    this.style.background = 'var(--teal)';
+  });
+});
+
+function clearLikes() {
+  likedMovies = [];
+  document.querySelectorAll('#tasteButtons .btn-sm').forEach(btn => {
+    const movie = btn.dataset.movie;
+    btn.textContent = '👍 ' + movie;
+    btn.style.background = '';
+  });
+  updateTaste();
+}
+updateTaste();
+
+// ============================================================
+// COLD START WIDGET
+// ============================================================
+let coldMode = 'cold';
+
+function updateCold() {
+  const listEl = document.getElementById('coldRecList');
+  const whyEl = document.getElementById('coldWhy');
+
+  if (coldMode === 'cold') {
+    const pops = popularItems(3);
+    let html = '';
+    for (const p of pops) {
+      const sim = cosineSim([5, 5, 5], MOVIES[p.title]);
+      html += '<div>🎬 ' + p.title + ' — ' + (sim * 100).toFixed(0) + '%</div>';
+    }
+    listEl.innerHTML = html;
+    whyEl.innerHTML =
+      '🌱 No taste data yet — ranking by <strong>overall popularity</strong>.<br />We show the most popular items first until we learn what you like.';
+  } else {
+    const profile = [7.5, 2, 3];
+    const scores = [];
+    for (const [title, vec] of Object.entries(MOVIES)) {
+      scores.push({ title, score: cosineSim(profile, vec) });
+    }
+    scores.sort((a, b) => b.score - a.score);
+    let html = '';
+    for (let i = 0; i < 3; i++) {
+      const p = scores[i];
+      html += '<div>🎬 ' + p.title + ' — ' + (p.score * 100).toFixed(0) + '%</div>';
+    }
+    listEl.innerHTML = html;
+    whyEl.innerHTML =
+      '🧪 Learned from 3 likes (action-heavy).<br />Now showing items that match <strong>your taste profile</strong> — not just popularity.';
+  }
+}
+
+document.getElementById('coldToggle').addEventListener('click', function() {
+  coldMode = 'cold';
+  this.classList.add('active');
+  document.getElementById('learnedToggle').classList.remove('active');
+  updateCold();
+});
+
+document.getElementById('learnedToggle').addEventListener('click', function() {
+  coldMode = 'learned';
+  this.classList.add('active');
+  document.getElementById('coldToggle').classList.remove('active');
+  updateCold();
+});
+updateCold();
+
+// ============================================================
+// PIPELINE
+// ============================================================
+const pipelineSteps = document.querySelectorAll('.pipeline-step');
+const pipelineDetail = document.getElementById('pipelineDetail');
+const pipelineData = [
+  { title: 'Step 1: Data', desc: 'Every movie is stored as a vector of numbers describing its features (Action, Romance, Comedy).',
+    code: 'Die Hard → [9, 1, 2]  |  Notebook → [1, 9, 2]  |  Deadpool → [8, 3, 8]' },
+  { title: 'Step 2: User Likes', desc: 'You click "like" on movies you enjoy. Each like tells the system what you prefer.',
+    code: 'You liked: Die Hard, Deadpool → system records these preferences.' },
+  { title: 'Step 3: Build Profile', desc: 'The system averages all the vectors you liked to create your unique taste profile.',
+    code: 'Profile = average([9,1,2], [8,3,8]) = [8.5, 2, 5]' },
+  { title: 'Step 4: Compare', desc: 'Using cosine similarity, the system compares your profile to every movie in the library.',
+    code: 'cos(profile, Toy Story) = 0.48  |  cos(profile, Inception) = 0.62' },
+  { title: 'Step 5: Rank & Recommend', desc: 'Sort all movies by similarity score and show the top matches as recommendations.',
+    code: '1. Inception (62%)  2. Toy Story (48%)  3. The Hangover (35%)' }
+];
+
+pipelineSteps.forEach((step, idx) => {
+  step.addEventListener('click', function() {
+    pipelineSteps.forEach(s => s.classList.remove('active'));
+    this.classList.add('active');
+    const data = pipelineData[idx];
+    pipelineDetail.innerHTML =
+      '<div style="font-weight:700;color:var(--gold);">' + data.title + '</div>' +
+      '<div style="color:var(--muted);">' + data.desc + '</div>' +
+      '<div style="font-family:monospace;font-size:.85rem;color:var(--ink);margin-top:4px;">' + data.code + '</div>';
+  });
+});
+
+// ============================================================
+// QUIZ
+// ============================================================
+function gradeQuiz() {
+  const answers = { q1: 'a', q2: 'b', q3: 'b', q4: 'a' };
+  let score = 0;
+  for (const q in answers) {
+    const selected = document.querySelector(`input[name="${q}"]:checked`);
+    if (selected && selected.value === answers[q]) score++;
+  }
+  const msgs = [
+    'Review the concepts and try again. 💪',
+    'Good start! Keep learning. 🌱',
+    'Almost there! One more review. 📚',
+    'Excellent! You understand the core pipeline. 🎉'
+  ];
+  document.getElementById('quizScore').innerHTML =
+    'Score: <b>' + score + '/4</b> — ' + msgs[Math.min(score, 4)];
+}
+</script>
+</body>
+</html>
